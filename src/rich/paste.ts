@@ -2,8 +2,9 @@ import { copyFailure } from '../core/errors';
 import { linkUrlResolver } from '../link/url';
 import { unwrapRedirect } from '../markdown/url';
 import { DROP } from './policy';
-import { prepareRich, type RichOptions, type RichRemoval, type RichRemovalReason, type RichResult } from './walk';
-import { parseInertHtml } from '../core/inert-html';
+import { buildRich, type RichOptions, type RichRemoval, type RichRemovalReason, type RichResult } from './walk';
+import { tryInertHtml } from '../core/inert-html';
+import { forNativeUndo } from '../core/clipboard-input';
 
 /**
  * What a destination can hold. A format left out of `formats` is written as the closest thing
@@ -889,19 +890,22 @@ function fromText(text: string, maxLength: number): RichPaste {
  * editorProps: { transformPastedHTML: (html) => pasteToRich({ html })?.html ?? '' }
  */
 export function pasteToRich(source: RichPasteSource, options: PasteToRichOptions = {}): RichPaste | null {
+  return cleanPaste(source, options);
+}
+
+function cleanPaste(source: RichPasteSource, options: PasteToRichOptions, retain?: (element: HTMLElement) => void): RichPaste | null {
   const formats = resolveFormats(options.formats); // invalid options are a programming error: they throw
   const maxLength = options.maxLength ?? 1_000_000;
-  const html = source.html ?? null;
+  const html = source.html ?? '';
   const text = source.text ?? null;
-  if (html !== null && html.trim() !== '' && typeof DOMParser !== 'undefined') {
-    // Inert: scripts never run and nothing is fetched. Its nodes are only read.
-    const parsed = parseInertHtml(`<!doctype html><body>${html.slice(0, MAX_INPUT)}`);
+  const parsed = html.trim() !== '' ? tryInertHtml(`<!doctype html><body>${html.slice(0, MAX_INPUT)}`) : null;
+  if (parsed !== null) {
     // Built in a document with no address, so relative links resolve only against `base`.
     const out = parsed.implementation.createHTMLDocument('');
     const cleaner = new Cleaner(out, formats, options);
     const fragment = out.createDocumentFragment();
     cleaner.blocks(Array.from(parsed.body.childNodes), fragment, { bits: 0, href: null, depth: 0 });
-    const result = prepareRich(fragment, {
+    const result = buildRich(fragment, {
       styles: 'none',
       images: formats.has('image') ? 'keep' : 'alt',
       ...(options.base === undefined ? {} : { base: options.base }),
@@ -910,7 +914,7 @@ export function pasteToRich(source: RichPasteSource, options: PasteToRichOptions
       ...(options.maxElements === undefined ? {} : { maxElements: options.maxElements }),
       maxLength,
       ...(options.text === undefined ? {} : { text: options.text }),
-    });
+    }, retain);
     if (result.html !== '') {
       // Never the same entry twice: the sanitizer only sees what the cleaner kept.
       const removed = [...cleaner.removals.values(), ...result.removed];
@@ -953,7 +957,7 @@ function editableHost(event: RichPasteEvent): HTMLElement | null {
  * (Ctrl/Cmd+Z) still works and `input` events fire. Without a selection inside the element,
  * the HTML goes at its end.
  */
-function insertHtml(host: HTMLElement, html: string): void {
+function insertHtml(host: HTMLElement, container: HTMLElement): void {
   const doc = host.ownerDocument;
   const selection = doc.getSelection();
   const current = selection !== null && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
@@ -972,14 +976,17 @@ function insertHtml(host: HTMLElement, html: string): void {
   try {
     // The only way to keep the native undo stack. The HTML is sanitized: allowlisted elements and
     // attributes only, scheme-checked URLs, no styles, scripts or event handlers.
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- no replacement keeps undo history
-    if (doc.activeElement === host && doc.execCommand('insertHTML', false, html)) return;
+    if (doc.activeElement === host) {
+      const html = forNativeUndo(container.innerHTML);
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- no replacement keeps undo history
+      if (html !== null && doc.execCommand('insertHTML', false, html)) return;
+    }
   } catch {
     // Fall through to the manual insertion.
   }
   range.deleteContents();
-  // codeql[js/xss] Sanitized above: allowlisted elements and attributes, scheme-checked URLs.
-  const fragment = range.createContextualFragment(html);
+  const fragment = doc.createDocumentFragment();
+  for (const child of container.childNodes) fragment.appendChild(doc.importNode(child, true));
   // Never empty: an empty cleaning result is not inserted.
   const last = fragment.lastChild as Node;
   range.insertNode(fragment);
@@ -1012,14 +1019,15 @@ export function pasteAsRich(event: RichPasteEvent, options?: PasteAsRichOptions)
   const html = event.clipboardData.getData('text/html');
   if (html === '') return false;
   let pasted: RichPaste | null;
+  const clean: { container?: HTMLElement } = {};
   try {
-    pasted = pasteToRich({ html, text: event.clipboardData.getData('text/plain') }, options);
+    pasted = cleanPaste({ html, text: event.clipboardData.getData('text/plain') }, options ?? {}, (element) => { clean.container = element; });
   } catch {
     return false; // Invalid options or an unexpected failure: the native paste still happens.
   }
-  if (pasted?.source !== 'html') return false;
+  if (pasted === null || clean.container === undefined) return false;
   event.preventDefault();
   if (options?.onPaste?.(pasted) === false) return true;
-  insertHtml(host, pasted.html);
+  insertHtml(host, clean.container);
   return true;
 }

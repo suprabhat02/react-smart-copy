@@ -455,7 +455,7 @@
     {
       "name": "core, all exports (framework-agnostic)",
       "path": "dist/core.js",
-      "limit": "9.85 kB"
+      "limit": "10.05 kB"
     },
     {
       "name": "capture, all exports",
@@ -501,18 +501,18 @@
       "name": "markdown, all exports",
       "path": "dist/markdown.js",
       "import": "*",
-      "limit": "8.55 kB"
+      "limit": "8.9 kB"
     },
     {
       "name": "markdown: pasteAsMarkdown",
       "path": "dist/markdown.js",
       "import": "{ pasteAsMarkdown }",
-      "limit": "8.3 kB"
+      "limit": "8.55 kB"
     },
     {
       "name": "code, all exports",
       "path": "dist/code.js",
-      "limit": "7.8 kB"
+      "limit": "7.85 kB"
     },
     {
       "name": "code: codePayload (copy side)",
@@ -540,7 +540,7 @@
     {
       "name": "link, all exports",
       "path": "dist/link.js",
-      "limit": "4.3 kB"
+      "limit": "4.45 kB"
     },
     {
       "name": "link: linkPayload (copy side)",
@@ -579,30 +579,30 @@
     {
       "name": "rich, all exports",
       "path": "dist/rich.js",
-      "limit": "17 kB"
+      "limit": "17.15 kB"
     },
     {
       "name": "rich: richPayload",
       "path": "dist/rich.js",
       "import": "{ richPayload }",
-      "limit": "12 kB"
+      "limit": "12.15 kB"
     },
     {
       "name": "rich: pasteAsRich (paste side)",
       "path": "dist/rich.js",
       "import": "{ pasteAsRich }",
-      "limit": "16.6 kB"
+      "limit": "16.85 kB"
     },
     {
       "name": "files, all exports",
       "path": "dist/files.js",
-      "limit": "7.1 kB"
+      "limit": "7.15 kB"
     },
     {
       "name": "files: acceptFiles",
       "path": "dist/files.js",
       "import": "{ acceptFiles }",
-      "limit": "6.85 kB"
+      "limit": "6.9 kB"
     },
     {
       "name": "files: safeFileName",
@@ -670,7 +670,7 @@
       "name": "compat: CopyToClipboard",
       "path": "dist/compat.js",
       "import": "{ CopyToClipboard }",
-      "limit": "5.4 kB"
+      "limit": "5.7 kB"
     },
     {
       "name": "An app using five entry points (one shared core)",
@@ -688,7 +688,7 @@
         "dist/link.js": "{ linkPayload }",
         "dist/color.js": "{ formatColor }"
       },
-      "limit": "26.4 kB"
+      "limit": "26.65 kB"
     }
   ],
   "publishConfig": {

@@ -1,4 +1,5 @@
 import { asciiDigits } from '../core/digits';
+import { suffixStart } from '../core/clipboard-input';
 import { positiveLimit } from '../core/limits';
 import { readCurrency, type NumberCurrency } from './currency';
 import { numberSymbols } from './locale';
@@ -162,7 +163,7 @@ function shift(integer: string, fraction: string, exponent: number): string {
   else if (point >= digits.length) [whole, decimals] = [digits + '0'.repeat(point - digits.length), ''];
   else [whole, decimals] = [digits.slice(0, point), digits.slice(point)];
   // Scientific notation's own trailing zeros say nothing about precision: they go.
-  if (exponent !== 0) decimals = decimals.replace(/0+$/, '');
+  if (exponent !== 0) decimals = decimals.slice(0, suffixStart(decimals, (ch) => ch === '0'));
   whole = whole.replace(/^0+(?=\d)/, '');
   return decimals === '' ? whole : `${whole}.${decimals}`;
 }

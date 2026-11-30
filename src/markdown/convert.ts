@@ -1,7 +1,8 @@
 import { copyFailure } from '../core/errors';
 import { CODE, EM, STRIKE, STRONG, renderInline, type InlineOptions, type Run } from './inline';
 import { DEFAULT_IMAGE_PROTOCOLS, DEFAULT_LINK_PROTOCOLS, safeUrl } from './url';
-import { parseInertHtml } from '../core/inert-html';
+import { tryInertHtml } from '../core/inert-html';
+import { unsupportedHtml } from '../core/clipboard-input';
 
 /* ------------------------------------------------------------------ Types */
 
@@ -413,7 +414,7 @@ class Converter {
       .replace(/\r\n?/g, '\n')
       .replace(/\u00a0/g, ' ')
       .replace(/^\n/, '')
-      .replace(/\s+$/, '');
+      .trimEnd();
     if (text.trim() === '') return [];
     let longest = 0;
     for (const match of text.matchAll(/`+/g)) longest = Math.max(longest, match[0].length);
@@ -690,18 +691,15 @@ export function htmlToMarkdown(source: string | Node, options: MarkdownOptions =
     const body = source.nodeType === 9 ? ((source as Document).body as HTMLElement | null) : null;
     return convert(body ?? (source.nodeType === 9 ? (source as Document).documentElement : source), resolved, false);
   }
-  const { body, truncated } = parseHtml(source, resolved);
+  const { body, truncated } = parseHtml(source, resolved) ?? unsupportedHtml();
   return convert(body, resolved, truncated);
 }
 
-/** Parses HTML in an inert document, cut to `maxLength`. Throws `unsupported` without `DOMParser`. */
-export function parseHtml(html: string, resolved: Resolved): { readonly body: HTMLElement; readonly truncated: boolean } {
-  if (typeof DOMParser === 'undefined') {
-    throw copyFailure('unsupported', 'htmlToMarkdown needs DOMParser to read an HTML string; pass a DOM node instead.');
-  }
+/** Parses HTML in an inert document, cut to `maxLength`, when parsing is available. */
+export function parseHtml(html: string, resolved: Resolved): { readonly body: HTMLElement; readonly truncated: boolean } | null {
   // Inert: scripts never run and nothing is fetched; the output is Markdown text.
-  const body = parseInertHtml(html.slice(0, resolved.maxLength)).body;
-  return { body, truncated: html.length > resolved.maxLength };
+  const doc = tryInertHtml(html.slice(0, resolved.maxLength));
+  return doc === null ? null : { body: doc.body, truncated: html.length > resolved.maxLength };
 }
 
 /** Converts a node: an element with itself included (its heading, list or table), a body or fragment by its children. */

@@ -5,7 +5,7 @@ import { positiveLimit } from '../core/limits';
 import { inspectCode, type CodeFinding } from './inspect';
 import { lineText, toLines, type Line } from './lines';
 import { render, resolveText, transform, type CodeTextOptions } from './normalize';
-import { parseInertHtml } from '../core/inert-html';
+import { tryInertHtml } from '../core/inert-html';
 
 export const DEFAULT_CODE_MAX_LENGTH = 2_000_000;
 
@@ -71,8 +71,9 @@ export function pasteToCode(source: CodePasteSource, options: PasteToCodeOptions
   let from: PasteCode['source'] = 'text';
   if (text === '' && typeof source.html === 'string' && source.html.trim() !== '' && typeof DOMParser !== 'undefined') {
     if (source.html.length > maxLength) throw copyFailure('too-large', `The pasted HTML is longer than maxLength (${String(maxLength)}).`);
-    const body = parseInertHtml(source.html).body;
-    text = extract(body, { styles: false }).runs.map((run) => run.text).join('');
+    const parsed = tryInertHtml(source.html);
+    if (parsed === null) return null;
+    text = extract(parsed.body, { styles: false }).runs.map((run) => run.text).join('');
     from = 'html';
   }
   if (text.length > maxLength) throw copyFailure('too-large', `The pasted text is longer than maxLength (${String(maxLength)}).`);

@@ -387,6 +387,40 @@ describe('pasteAsRich', () => {
     expect([range.startContainer, range.startOffset]).toEqual([host, 3]);
   });
 
+  it('uses the sanitized nodes when a different bundle owns the private policy', async () => {
+    const host = editable();
+    const { configureTrustedTypes } = await import('../../src/core/clipboard-input');
+    configureTrustedTypes({ policy: { createHTML: s => s } });
+    vi.stubGlobal('trustedTypes', {});
+    vi.resetModules();
+    const second = await import('../../src/rich/paste');
+    const execCommand = vi.fn();
+    Object.assign(document, { execCommand });
+    try {
+      expect(second.pasteAsRich(paste(host, { 'text/html': '<strong>new</strong>' }))).toBe(true);
+      expect(host.querySelector('strong')?.textContent).toBe('new');
+      expect(execCommand).not.toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(document, 'execCommand');
+      Reflect.deleteProperty(globalThis, Symbol.for('react-smart-copy.tt-policy'));
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('does not send insertHTML to a different focused editor', () => {
+    const host = editable();
+    host.remove();
+    const execCommand = vi.fn();
+    Object.assign(document, { execCommand });
+    try {
+      expect(pasteAsRich(paste(host, { 'text/html': '<i>detached</i>' }))).toBe(true);
+      expect(host.querySelector('em')?.textContent).toBe('detached');
+      expect(execCommand).not.toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(document, 'execCommand');
+    }
+  });
+
   it('inserts at the end when the selection is elsewhere, and fires a plain input event without InputEvent', () => {
     const host = editable();
     const outside = document.createElement('p');

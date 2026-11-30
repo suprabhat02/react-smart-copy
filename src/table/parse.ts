@@ -1,6 +1,6 @@
 import { copyFailure } from '../core/errors';
 import type { TableData } from './serialize';
-import { parseHtmlToRead } from '../core/inert-html';
+import { readHtml } from '../core/clipboard-input';
 
 /* ------------------------------------------------------------------ Types */
 
@@ -383,12 +383,6 @@ function readGrid(
   return { grid: grid.map((line) => Array.from(line, (cell) => cell ?? '')), headerRow, truncated };
 }
 
-function parseHtmlString(html: string): Document | null {
-  if (typeof DOMParser === 'undefined') return null;
-  // Only text and attributes are read, and only strings come out: no node ever leaves.
-  return parseHtmlToRead(html);
-}
-
 /**
  * Reads the first non-empty `<table>` from an HTML string (such as Excel, Google Sheets,
  * Word or a web page put on the clipboard) or from an element, which may be the table or
@@ -401,7 +395,8 @@ export function parseHtmlTable(input: string | Element, options: ParseTableOptio
   if (typeof input === 'string') {
     checkLength(input, limits);
     if (!/<table[\s>]/i.test(input)) return null;
-    root = parseHtmlString(input);
+    // Only text and attributes are read: no node ever leaves the inert document.
+    root = readHtml(input);
   } else if (isElement(input)) {
     root = input;
   } else {

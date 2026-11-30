@@ -3,6 +3,8 @@
  * Internal: not part of `react-smart-copy/core`'s public API.
  */
 
+import { collapseNewlineRuns } from './clipboard-input';
+
 /** Text fields `setRangeText` and `execCommand('insertText')` both support. */
 export type TextField = HTMLTextAreaElement | HTMLInputElement;
 
@@ -25,7 +27,7 @@ export function asTextField(target: EventTarget | null): TextField | null {
 export function insertText(field: TextField, text: string): boolean {
   if (field.disabled || field.readOnly) return false;
   // An <input> holds one line: each run of line breaks (a paragraph break too) becomes one space.
-  const value = field.nodeName === 'INPUT' ? text.replace(/[ \t]*(?:\r\n|\r|\n)+[ \t]*/g, ' ') : text;
+  const value = field.nodeName === 'INPUT' ? collapseNewlineRuns(text) : text;
   const doc = field.ownerDocument;
   field.focus();
   // `null` for inputs without a selection API (email, number): the text is appended.
