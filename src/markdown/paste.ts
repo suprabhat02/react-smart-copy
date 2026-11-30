@@ -67,10 +67,10 @@ export function pasteToMarkdown(source: MarkdownPasteSource, options: PasteToMar
   const resolved = resolveOptions(options); // invalid options are a programming error: they throw
   const text = source.text ?? null;
   const html = source.html ?? null;
-  if (html !== null && html.trim() !== '' && typeof DOMParser !== 'undefined') {
-    const { body, truncated } = parseHtml(html, resolved);
-    if (!(options.codeAsText !== false && text !== null && text !== '' && isCodeOnly(body))) {
-      const converted = convert(body, resolved, truncated);
+  if (html !== null && html.trim() !== '') {
+    const parsed = parseHtml(html, resolved);
+    if (parsed !== null && !(options.codeAsText !== false && text !== null && text !== '' && isCodeOnly(parsed.body))) {
+      const converted = convert(parsed.body, resolved, parsed.truncated);
       if (converted.markdown !== '') return { ...converted, source: 'html' };
     }
   }

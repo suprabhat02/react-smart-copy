@@ -1,4 +1,7 @@
 /** File names: making them safe to show and store, and what they say about the file. */
+import { suffixStart } from '../core/clipboard-input';
+
+const trimNameEnd = (text: string): string => text.slice(0, suffixStart(text, (ch) => ch === '.' || ch.trim() === ''));
 
 /**
  * Extensions the operating system runs, or mounts, when the file is opened: Windows, macOS
@@ -46,7 +49,7 @@ export function hasHiddenCharacters(name: string): boolean {
 
 /** The last extension of `name`, lowercase, without the dot; `null` for none (`README`, `.env`). */
 export function extensionOf(name: string): string | null {
-  const base = name.slice(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1).replace(/[\s.]+$/u, '');
+  const base = trimNameEnd(name.slice(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1));
   const dot = base.lastIndexOf('.');
   if (dot <= 0) return null;
   // Not empty: trailing dots and whitespace are already gone.
@@ -62,7 +65,7 @@ export function hasDoubleExtension(name: string): boolean {
   const last = extensionOf(cleaned);
   if (last === null || !EXECUTABLE_EXTENSIONS.has(last)) return false;
   const rest = cleaned.slice(0, cleaned.toLowerCase().lastIndexOf(`.${last}`));
-  if (/\s{3,}$/u.test(rest)) return true;
+  if (rest.length >= 3 && rest.slice(-3).trim() === '') return true;
   const previous = extensionOf(rest);
   return previous !== null && DECOY_EXTENSIONS.has(previous);
 }
@@ -116,11 +119,10 @@ export function safeFileName(name: string, options: SafeFileNameOptions = {}): s
   // Composed (NFC) after the hidden characters go: removing one can bring a letter and its accent together.
   let safe = name.replace(/[\t\n\v\f\r]/gu, ' ').replace(HIDDEN_ALL, '').normalize('NFC');
   safe = safe.slice(Math.max(safe.lastIndexOf('/'), safe.lastIndexOf('\\')) + 1);
-  safe = safe
+  safe = trimNameEnd(safe
     .replace(/[<>:"|?*]/gu, replacement)
     .replace(/\s+/gu, ' ')
-    .replace(/^[\s.]+/u, '')
-    .replace(/[\s.]+$/u, '');
+    .replace(/^[\s.]+/u, ''));
   if (safe === '') return fallback;
   const prefix = replacement === '' ? '_' : replacement;
   const reserved = (text: string): boolean => WINDOWS_RESERVED.test((text.includes('.') ? text.slice(0, text.indexOf('.')) : text).trim());
@@ -132,7 +134,7 @@ export function safeFileName(name: string, options: SafeFileNameOptions = {}): s
   const suffix = kept !== '' && encoder.encode(kept).length <= Math.min(17, maxBytes - 8) ? kept : '';
   const budget = maxBytes - encoder.encode(suffix).length;
   // Never empty: the budget fits any character, and the first is not a dot or a space.
-  const cut = (bytes: number): string => cutToBytes(safe.slice(0, safe.length - suffix.length), bytes).replace(/[\s.]+$/u, '');
+  const cut = (bytes: number): string => trimNameEnd(cutToBytes(safe.slice(0, safe.length - suffix.length), bytes));
   const result = `${cut(budget)}${suffix}`;
   // Cutting can leave a device name (`com1a.txt` cut to `com1.txt`): prefix it, within the budget.
   return reserved(result) ? `${prefix}${cut(budget - encoder.encode(prefix).length)}${suffix}` : result;

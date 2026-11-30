@@ -1,4 +1,5 @@
 import { TEXT_BLOCKS } from './policy';
+import { spaceOrTab, suffixStart } from '../core/clipboard-input';
 
 /**
  * Readable plain text for sanitized rich content: blocks on their own lines, list
@@ -31,7 +32,7 @@ export function plainText(root: HTMLElement): string {
     return numbered.get(item) as number;
   };
   const flush = () => {
-    const trimmed = line.replace(/[ \t\u00A0]+$/, '');
+    const trimmed = line.slice(0, suffixStart(line, (ch) => spaceOrTab(ch) || ch === '\u00a0'));
     if (trimmed !== '' || (lines.length > 0 && lines[lines.length - 1] !== '')) lines.push(trimmed);
     line = '';
   };

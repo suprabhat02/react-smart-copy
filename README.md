@@ -148,21 +148,21 @@ Sizes are minified and brotli-compressed, for everything the entry point exports
 | Entry point | What it is for | Size |
 | --- | --- | --- |
 | [`react-smart-copy`](https://suprabhat02.github.io/react-smart-copy/start/introduction/) | React hooks and components: `useCopy`, `usePaste`, `CopyField`, `PasteField`, `CopyGroup`, `useCopyInterceptor`, `useDragCopy`, `useShare`, `useOtpField`, `useClipboardPermission` | from 4.4 kB |
-| [`/core`](https://suprabhat02.github.io/react-smart-copy/guides/without-react/) | The framework-agnostic machines and adapters | 9.8 kB |
+| [`/core`](https://suprabhat02.github.io/react-smart-copy/guides/without-react/) | The framework-agnostic machines and adapters | 10.0 kB |
 | [`/capture`](https://suprabhat02.github.io/react-smart-copy/copy/capture/) | Copy an `<svg>` or a piece of your UI as a PNG | 3.4 kB |
 | [`/table`](https://suprabhat02.github.io/react-smart-copy/modules/tables/) | Ranges that paste into Excel and Google Sheets as cells, and back as typed records | 5.6 kB |
 | [`/structured`](https://suprabhat02.github.io/react-smart-copy/modules/structured/) | Your own typed, versioned, validated objects on the clipboard | 3.5 kB |
-| [`/markdown`](https://suprabhat02.github.io/react-smart-copy/modules/markdown/) | Paste from Docs, Word and web pages as clean Markdown | 8.55 kB |
-| [`/code`](https://suprabhat02.github.io/react-smart-copy/modules/code/) | Code blocks and sessions copied cleanly; Trojan Source and lookalike checks | 7.5 kB |
+| [`/markdown`](https://suprabhat02.github.io/react-smart-copy/modules/markdown/) | Paste from Docs, Word and web pages as clean Markdown | 8.9 kB |
+| [`/code`](https://suprabhat02.github.io/react-smart-copy/modules/code/) | Code blocks and sessions copied cleanly; Trojan Source and lookalike checks | 7.8 kB |
 | [`/image`](https://suprabhat02.github.io/react-smart-copy/modules/images/) | Pasted photos without location or camera data, within size limits | 7.3 kB |
-| [`/files`](https://suprabhat02.github.io/react-smart-copy/modules/files/) | Pasted and dropped files and folders, typed by content, with safe names | 7.0 kB |
+| [`/files`](https://suprabhat02.github.io/react-smart-copy/modules/files/) | Pasted and dropped files and folders, typed by content, with safe names | 7.1 kB |
 | [`/secrets`](https://suprabhat02.github.io/react-smart-copy/modules/secrets/) | Keys, tokens, passwords, cards and IBANs kept out of pastes and copies | 4.1 kB |
 | [`/otp`](https://suprabhat02.github.io/react-smart-copy/modules/otp/) | One-time codes from pasted messages, SMS autofill and WebOTP | 3.6 kB |
 | [`/number`](https://suprabhat02.github.io/react-smart-copy/modules/numbers/) | Numbers and amounts in any locale's format, read and written exactly | 3.5 kB |
 | [`/email`](https://suprabhat02.github.io/react-smart-copy/modules/email/) | Lists of e-mail recipients from Outlook, Gmail and spreadsheets, checked | 2.8 kB |
-| [`/compat`](https://suprabhat02.github.io/react-smart-copy/start/migrating/#from-react-copy-to-clipboard-change-the-import) | `CopyToClipboard` with react-copy-to-clipboard's props: change the import | 5.4 kB |
-| [`/link`](https://suprabhat02.github.io/react-smart-copy/modules/links/) | Links that paste titled, links to a passage, tracking removed | 4.1 kB |
-| [`/rich`](https://suprabhat02.github.io/react-smart-copy/modules/rich-text/) | Styled content that pastes as it looks in mail and docs, and clean pastes into editors | 16.7 kB |
+| [`/compat`](https://suprabhat02.github.io/react-smart-copy/start/migrating/#from-react-copy-to-clipboard-change-the-import) | `CopyToClipboard` with react-copy-to-clipboard's props: change the import | 5.7 kB |
+| [`/link`](https://suprabhat02.github.io/react-smart-copy/modules/links/) | Links that paste titled, links to a passage, tracking removed | 4.4 kB |
+| [`/rich`](https://suprabhat02.github.io/react-smart-copy/modules/rich-text/) | Styled content that pastes as it looks in mail and docs, and clean pastes into editors | 17.1 kB |
 | [`/color`](https://suprabhat02.github.io/react-smart-copy/modules/colors/) | Colours in every CSS format, with gamut mapping and contrast | 6.6 kB |
 | [`/share`](https://suprabhat02.github.io/react-smart-copy/modules/share/) | The share sheet on phones, a copied link everywhere else | 4.8 kB |
 | [`/testing`](https://suprabhat02.github.io/react-smart-copy/guides/testing/) | Mock adapters and result builders for your tests | 0.7 kB |
@@ -231,6 +231,7 @@ copy(() => linkPayload({ url: issue.url, title: issue.title }, { clean: true }))
 - [Next.js and SSR](https://suprabhat02.github.io/react-smart-copy/guides/ssr/)
 - [Accessibility](https://suprabhat02.github.io/react-smart-copy/guides/accessibility/)
 - [Security](https://suprabhat02.github.io/react-smart-copy/guides/security/)
+- [Trusted Types and HTML paste](https://suprabhat02.github.io/react-smart-copy/guides/trusted-types/)
 - [Performance and limits](https://suprabhat02.github.io/react-smart-copy/guides/performance/)
 - [Testing your app](https://suprabhat02.github.io/react-smart-copy/guides/testing/)
 - [Custom adapters](https://suprabhat02.github.io/react-smart-copy/guides/custom-adapters/)

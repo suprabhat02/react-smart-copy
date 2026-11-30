@@ -1,4 +1,5 @@
 import { copyFailure } from '../core/errors';
+import { spaceOrTab, suffixStart } from '../core/clipboard-input';
 import { fixAll, kindSet, type CodeFindingKind } from './inspect';
 import { edit, lineText, slice, toLines, type Line } from './lines';
 
@@ -256,7 +257,7 @@ function stripLineNumbers(lines: readonly Line[]): Line[] {
 
 function trimEnd(line: Line): Line {
   const text = lineText(line);
-  const end = text.replace(/[ \t]+$/, '').length;
+  const end = suffixStart(text, spaceOrTab);
   return end === text.length ? line : slice(line, 0, end);
 }
 

@@ -249,7 +249,7 @@ class Builder {
     if ((name === 'td' || name === 'th') && (implied.length > 0 || parentTag === 'tbody' || parentTag === 'thead' || parentTag === 'tfoot')) implied.push('tr');
     if (parentTag === 'table' && name === 'col') implied.push('colgroup');
     // A table part can hold only its own parts: anything else is left out, not moved around.
-    const allowed = TABLE_CHILDREN[implied.at(-1) ?? parentTag];
+    const allowed = TABLE_CHILDREN[implied[implied.length - 1] ?? parentTag];
     if (allowed !== undefined && !allowed.has(name)) {
       this.remove('misplaced', tag);
       return;
@@ -317,7 +317,6 @@ class Builder {
 /** The DOM document to read and write with, or a typed error outside a browser. */
 function domFor(source: RichSource): { readonly doc: Document; readonly root: Node; readonly range: Range | null; readonly live: boolean } {
   if (typeof source === 'string') {
-    if (typeof DOMParser === 'undefined') throw copyFailure('unsupported', 'Reading HTML text needs a DOM (DOMParser); pass a DOM node, or use a browser or jsdom.');
     // Inert: scripts never run and nothing is fetched. In standards mode, as pages and mail clients
     // read HTML (not quirks mode, which keeps a table inside a paragraph).
     const doc = parseInertHtml(`<!doctype html><body>${source}`);
@@ -356,6 +355,10 @@ function domFor(source: RichSource): { readonly doc: Document; readonly root: No
  * const { html, text, removed } = prepareRich(articleRef.current);
  */
 export function prepareRich(source: RichSource, options: RichOptions = {}): RichResult {
+  return buildRich(source, options);
+}
+
+export function buildRich(source: RichSource, options: RichOptions, retain?: (element: HTMLElement) => void): RichResult {
   const { doc, root, range, live } = domFor(source);
   // Computed styles need content on a page with a window; anything else has only its style attributes.
   const mode = options.styles ?? (live && doc.defaultView !== null ? 'computed' : 'inline');
@@ -395,15 +398,16 @@ export function prepareRich(source: RichSource, options: RichOptions = {}): Rich
   else builder.node(root, container, ROOT_PARENT, page, range, true);
   // Left-out nodes can leave text in pieces: join them, as reading the HTML back would.
   container.normalize();
-  const text = (options.text ?? plainText)(container);
+  const text = options.text === undefined ? plainText(container) : options.text(container.cloneNode(true) as HTMLElement);
   if (typeof text !== 'string') throw copyFailure('invalid-payload', '`text` must return a string.');
   // Whitespace at the very edges shows nothing, and HTML parsers drop it when reading the copy.
   const first = container.firstChild;
   if (first?.nodeType === 3) (first as Text).data = (first as Text).data.replace(/^\s+/, '');
   const last = container.lastChild;
-  if (last?.nodeType === 3) (last as Text).data = (last as Text).data.replace(/\s+$/, '');
+  if (last?.nodeType === 3) (last as Text).data = (last as Text).data.trimEnd();
   // Only whitespace is no content: nothing to copy.
   const empty = container.textContent.trim() === '' && container.querySelector('img, br, hr') === null;
+  if (!empty) retain?.(container);
   return { html: empty ? '' : container.innerHTML, text: empty ? '' : text, removed: [...builder.removals.values()], truncated: builder.truncated };
 }
 

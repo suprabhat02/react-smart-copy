@@ -222,7 +222,7 @@ function toTsv(table: PreparedTable): string {
   const text = lines.map((row) => row.map((cell) => tsvField(cell.text)).join('\t')).join('\r\n');
   // A one-column table ending in an empty cell would end in a bare line break, which
   // readers drop as the trailing newline. A quoted empty field keeps that last row.
-  const last = lines.at(-1);
+  const last = lines[lines.length - 1];
   return lines.length > 1 && last?.length === 1 && last[0]?.text === '' ? `${text}""` : text;
 }
 

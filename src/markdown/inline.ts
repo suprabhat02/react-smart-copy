@@ -106,7 +106,7 @@ function lastText(runs: readonly Run[]): string {
 
 function trimTrailingSpace(runs: Run[]): void {
   for (let last = runs[runs.length - 1]; last?.kind === 'text'; last = runs[runs.length - 1]) {
-    const text = last.text.replace(/\s+$/, '');
+    const text = last.text.trimEnd();
     if (text !== '') {
       runs[runs.length - 1] = { ...last, text };
       return;

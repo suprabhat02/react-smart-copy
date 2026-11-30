@@ -1,4 +1,5 @@
 export * from './errors';
+export { configureTrustedTypes, type HtmlPolicyLike, type TrustedTypesOptions } from './clipboard-input';
 export * from './payload';
 export * from './mime';
 export * from './clipboard-adapter';

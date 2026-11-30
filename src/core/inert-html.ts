@@ -3,6 +3,8 @@
  * opt-in entry points. Internal: not part of `react-smart-copy/core`'s public API.
  */
 
+import { readHtml, unsupportedHtml } from './clipboard-input';
+
 /** A `NodeFilter.SHOW_ELEMENT`, without needing the global. */
 const SHOW_ELEMENT = 1;
 
@@ -16,12 +18,14 @@ const SHOW_ELEMENT = 1;
  * With a Content Security Policy that blocks inline handlers, Chromium (since 156) reports a
  * `script-src-attr` violation, targeting the Document, for each handler it parses into an inert
  * document, though the handler never runs (w3c/webappsec-csp#824). No parser can avoid that report.
- *
- * Needs `DOMParser`: callers check for it first.
  */
 export function parseInertHtml(html: string): Document {
-  // Inert: CodeQL's js/xss sees DOMParser as a sink, so this file is left out of its analysis (codeql.yml).
-  const doc = new DOMParser().parseFromString(html, 'text/html');
+  return tryInertHtml(html) ?? unsupportedHtml();
+}
+
+export function tryInertHtml(html: string): Document | null {
+  const doc = readHtml(html);
+  if (doc === null) return null;
   // A tree walker, not a selector: selector engines are slow to start in DOMs like jsdom.
   const walker = doc.createTreeWalker(doc, SHOW_ELEMENT);
   for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
@@ -31,14 +35,4 @@ export function parseInertHtml(html: string): Document {
     }
   }
   return doc;
-}
-
-/**
- * Parses HTML text into an inert document, without removing event handler attributes: for
- * callers that only read text and attributes and never let a node out (the table parser
- * returns strings). An inert document runs no handler, so skipping the removal is safe there,
- * and it saves a full walk of the document: a third of the time for a 10,000-row paste.
- */
-export function parseHtmlToRead(html: string): Document {
-  return new DOMParser().parseFromString(html, 'text/html');
 }

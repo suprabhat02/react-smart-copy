@@ -258,6 +258,33 @@ function decodeText(bytes: Uint8Array, complete: boolean): string | null {
 /** Elements that start an HTML document. Case-insensitive, though it is given lowercase text. */
 const HTML_START = /^<(?:!doctype\s+html|html|head|body|script|iframe|frame|object|embed|meta|title|link|style|base|form|div|p|a|img|table)[\s/>]/i;
 
+/** Skip complete leading declarations only. A doctype for HTML is itself a signature. */
+export function afterProlog(lower: string): string {
+  let pos = 0;
+  while (pos < lower.length) {
+    if (lower.charAt(pos).trim() === '') {
+      pos++;
+      continue;
+    }
+    let end: string;
+    const opening = pos;
+    if (lower.startsWith('<?', pos)) {
+      end = '?>';
+      pos += 2;
+    } else if (lower.startsWith('<!--', pos)) {
+      end = '-->';
+      pos += 4;
+    } else if (lower.startsWith('<!doctype', pos) && /\s/.test(lower.charAt(pos + 9)) && !lower.startsWith('html', pos + 10)) {
+      end = '>';
+      pos += 10;
+    } else break;
+    const close = lower.indexOf(end, pos);
+    if (close === -1) return lower.slice(opening);
+    pos = close + end.length;
+  }
+  return lower.slice(pos);
+}
+
 /** Text formats, recognised from their start. */
 function textType(text: string, complete: boolean): DetectedType {
   const start = text.replace(/^\uFEFF/, '').trimStart();
@@ -266,7 +293,7 @@ function textType(text: string, complete: boolean): DetectedType {
   if (lower.startsWith('{\\rtf')) return FILE_TYPES.rtf;
   if (lower.startsWith('<')) {
     // Past an XML declaration, comments and a doctype: the first element decides.
-    const body = lower.replace(/^(?:<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!doctype\s+(?!html)[^>]*>|\s+)*/, '');
+    const body = afterProlog(lower);
     if (body.startsWith('<svg')) return FILE_TYPES.svg;
     if (HTML_START.test(body)) return FILE_TYPES.html;
     return lower.startsWith('<?xml') || /^<[a-z_][\w.:-]*[\s/>]/.test(body) ? FILE_TYPES.xml : FILE_TYPES.text;
