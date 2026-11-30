@@ -1,5 +1,15 @@
 # react-smart-copy
 
+## 1.32.0
+
+### Minor Changes
+
+- 05192a6: HTML paste and conversion support Trusted Types. Allow `react-smart-copy` in your CSP or pass an application policy to `configureTrustedTypes`. If parsing is blocked, Markdown paste, rich paste and link reading use the plain-text flavour. `htmlToMarkdown(string)` throws a typed `unsupported` failure instead of exposing unfiltered content.
+
+### Patch Changes
+
+- 05192a6: Long runs of whitespace, dots and zeros no longer stall clipboard text processing. File detection skips leading declarations in one pass. Rich-text and table processing no longer require `Array.prototype.at`, restoring compatibility with Safari 13.1.
+
 ## 1.31.3
 
 ### Patch Changes
