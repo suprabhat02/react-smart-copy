@@ -9,7 +9,12 @@ on:
   workflow_dispatch:
 
 # Scorecard requires read-only permissions at the top level.
-permissions: read-all
+permissions:
+  contents: read
+
+concurrency:
+  group: scorecard-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   analysis:
@@ -17,6 +22,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
+      contents: read
       security-events: write # Upload results to code scanning.
       id-token: write # Publish results for the public badge.
     steps:

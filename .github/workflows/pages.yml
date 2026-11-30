@@ -5,7 +5,7 @@ on:
     branches: [main]
   # Rebuild after every release so the version history shows the new
   # version's npm publish date as soon as it is live.
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] -- Only the main Release workflow; builds main, never its artifacts or PR code.
     workflows: [Release]
     types: [completed]
     branches: [main]
@@ -20,6 +20,7 @@ concurrency:
 
 jobs:
   build:
+    name: Build docs
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -37,7 +38,7 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             docs/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run docs:install
       # The demos run on the real library, built from this exact commit; the Releases page
       # comes from CHANGELOG.md, with npm publish dates.
@@ -64,6 +65,7 @@ jobs:
           path: docs/dist
 
   deploy:
+    name: Deploy docs
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -71,8 +73,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     permissions:
-      pages: write
-      id-token: write
+      pages: write # Publish the Pages deployment.
+      id-token: write # Authenticate to Pages.
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

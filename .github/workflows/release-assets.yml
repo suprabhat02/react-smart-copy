@@ -19,6 +19,10 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: assets-${{ inputs.version }}
+  cancel-in-progress: false
+
 jobs:
   assets:
     name: Signed release assets

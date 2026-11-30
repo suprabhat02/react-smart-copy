@@ -1,0 +1,7 @@
+{
+  "name": "registry-test-cli",
+  "private": true,
+  "devDependencies": {
+    "shadcn": "4.23.1"
+  }
+}

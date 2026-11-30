@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      security-events: write
+      security-events: write # Upload analysis results.
     strategy:
       fail-fast: false
       matrix:
