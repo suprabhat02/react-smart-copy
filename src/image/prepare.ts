@@ -103,6 +103,7 @@ export function getDefaultImageEnvironment(): ImageEnvironment | null {
   return {
     decode: async (blob) => {
       // `from-image` turns the picture by its Exif orientation, so the result is upright.
+      // eslint-disable-next-line compat/compat -- feature-tested above; older Safari receives no bitmap environment.
       const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
       return { width: bitmap.width, height: bitmap.height, source: bitmap, close: () => { bitmap.close(); } };
     },
@@ -219,6 +220,9 @@ function candidates(requested: 'auto' | OutputImageType, info: ImageInfo): Outpu
   if (requested !== 'auto') return [requested];
   switch (info.format) {
     case 'jpeg':
+    case 'avif':
+    case 'heic':
+    case null:
       return ['image/jpeg'];
     case 'webp':
       return ['image/webp', 'image/jpeg'];
@@ -226,8 +230,6 @@ function candidates(requested: 'auto' | OutputImageType, info: ImageInfo): Outpu
     case 'gif':
     case 'bmp':
       return ['image/png', 'image/webp', 'image/jpeg'];
-    default:
-      return ['image/jpeg'];
   }
 }
 

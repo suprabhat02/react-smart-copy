@@ -49,6 +49,7 @@ export interface ReadColorOptions {
 export type ColorSource = string | { readonly text?: string | null };
 
 /** `name: value;` as copied from a stylesheet or the browser's developer tools. */
+// eslint-disable-next-line regexp/no-super-linear-backtracking -- readColor rejects declarations longer than 512 characters.
 const DECLARATION = /^(?:--)?[a-z][\w-]*\s*:\s*(.+?)\s*(?:!important\s*)?;?$/i;
 
 /**

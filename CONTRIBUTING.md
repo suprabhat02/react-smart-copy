@@ -53,3 +53,13 @@ Standards every change meets:
 - no runtime dependencies, and size budgets checked by `size-limit`
 - WCAG 2.2 AA for anything rendered, checked with axe in real browsers
 - a changeset (`npx changeset`) describing the change for users
+
+The library type-checks against ES2020. Browser compatibility lint is scoped to
+published sources; optional platform APIs need a feature test and any lint
+exception must explain its bound or guard. The clipboard timing job runs the
+million-character regression suite in isolation.
+
+After an intentional public type change, run `npm run build && npm run api:update`.
+Review the declaration report alongside a minor or major changeset. CI rebuilds
+and checks it with `npm run api:check`; the consumer fixtures and hook type
+assertions also check compatibility with supported compilers and the previous release.

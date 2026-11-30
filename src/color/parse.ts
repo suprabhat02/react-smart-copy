@@ -23,6 +23,7 @@ function token(text: string): Token | null {
     const body = text.slice(0, -1);
     return NUMBER.test(body) ? { kind: 'percent', value: Number(body) } : null;
   }
+  // eslint-disable-next-line regexp/no-super-linear-move -- parseColor caps the entire input at 256 characters.
   const unit = /[a-z]+$/.exec(text)?.[0];
   if (unit !== undefined) {
     const factor = ANGLE_UNITS[unit];
@@ -94,6 +95,7 @@ const PREDEFINED: Readonly<Record<string, (v: Vec3, alpha: number) => Color>> = 
 
 /** `color(space c1 c2 c3 / alpha)`. */
 function predefined(args: string): Color | null {
+  // eslint-disable-next-line regexp/no-super-linear-backtracking -- parseColor caps the entire input at 256 characters.
   const match = /^([a-z\d-]+)\s+(.*)$/.exec(args.trim());
   if (match === null) return null;
   const convert = PREDEFINED[match[1] as string];

@@ -16,7 +16,6 @@ function json(value: unknown): string {
 
 /** One list item as text. Nested lists and objects become JSON: no recursion, so cycles are safe. */
 function itemText(value: unknown): string {
-  if (value === null || value === undefined) return '';
   switch (typeof value) {
     case 'string':
       return value;
@@ -26,10 +25,13 @@ function itemText(value: unknown): string {
       return String(value);
     case 'function':
     case 'symbol':
+    case 'undefined':
       return '';
+    case 'object':
+      if (value === null) return '';
+      if (isDate(value)) return Number.isNaN(value.getTime()) ? '' : value.toISOString();
+      return json(value);
   }
-  if (isDate(value)) return Number.isNaN(value.getTime()) ? '' : value.toISOString();
-  return json(value);
 }
 
 /**
@@ -48,9 +50,10 @@ export function toCellValue(value: unknown): TableCell {
     case 'function':
     case 'symbol':
       return '';
+    case 'object':
+      if (value === null) return null;
+      if (isDate(value)) return Number.isNaN(value.getTime()) ? '' : value;
+      if (Array.isArray(value)) return value.map(itemText).join(', ');
+      return json(value);
   }
-  if (value === null) return null;
-  if (isDate(value)) return Number.isNaN(value.getTime()) ? '' : value;
-  if (Array.isArray(value)) return value.map(itemText).join(', ');
-  return json(value);
 }

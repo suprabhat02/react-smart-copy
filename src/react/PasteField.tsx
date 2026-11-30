@@ -118,7 +118,8 @@ const Root: ForwardRefExoticComponent<PasteFieldRootProps & RefAttributes<HTMLDi
 ) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   // This field's own window's clipboard, so a field in a pop-out window works. Yours wins if given.
-  const ownAdapter = useMemo(() => createBrowserPasteAdapter({ getEnvironment: () => windowOf(rootRef.current) }), []);
+  // eslint-disable-next-line react-hooks/refs -- the adapter reads the element's window at paste time, never at construction.
+  const ownAdapter = useMemo(() => createBrowserPasteAdapter({ getEnvironment: () => windowOf(rootRef.current) }), [rootRef]);
   const pasteState = usePaste(pasteOptions?.adapter ? pasteOptions : { ...pasteOptions, adapter: ownAdapter });
   const displayStatus = usePasteDisplayStatus(pasteState.status, {
     ...(pendingDelayMs === undefined ? {} : { pendingDelayMs }),
@@ -406,6 +407,7 @@ function useObjectUrls(blobs: readonly Blob[] | undefined): readonly string[] {
   useEffect(() => {
     if (!blobs?.length || typeof URL.createObjectURL !== 'function') return undefined;
     const urls = blobs.map((blob) => URL.createObjectURL(blob));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- object URLs are external resources acquired and revoked after commit.
     setEntry({ blobs, urls });
     return () => {
       for (const url of urls) URL.revokeObjectURL(url);

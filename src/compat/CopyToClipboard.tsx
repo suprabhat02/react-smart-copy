@@ -74,6 +74,7 @@ function CopyToClipboardBase(props: CopyToClipboardProps): ReactElement {
   });
   // The window the click happened in, so a button in a pop-out window uses that window's clipboard.
   const target = useRef<Element | null>(null);
+  // eslint-disable-next-line react-hooks/refs -- the adapter only resolves the window during a clipboard write.
   const [machine] = useState(() =>
     createCopyMachine({
       adapter: createBrowserClipboardAdapter({ getEnvironment: () => windowOf(target.current) }),
@@ -101,6 +102,7 @@ function CopyToClipboardBase(props: CopyToClipboardProps): ReactElement {
     [machine],
   );
 
+  // eslint-disable-next-line react-hooks/refs -- cloning installs the click handler; it does not invoke it during render.
   return cloneElement(child, { ...rest, onClick });
 }
 

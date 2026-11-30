@@ -1,4 +1,8 @@
 import js from '@eslint/js';
+import comments from '@eslint-community/eslint-plugin-eslint-comments';
+import compat from 'eslint-plugin-compat';
+import es from 'eslint-plugin-es-x';
+import regexp from 'eslint-plugin-regexp';
 import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
@@ -21,7 +25,23 @@ export default tseslint.config(
   },
   {
     files: ['src/**'],
+    plugins: { comments, compat, 'es-x': es, regexp },
     rules: {
+      ...reactHooks.configs.flat.recommended.rules,
+      'react-hooks/exhaustive-deps': 'error',
+      'regexp/no-super-linear-move': ['error', { report: 'potential', ignoreSticky: false, ignorePartial: false }],
+      'regexp/no-super-linear-backtracking': ['error', { report: 'potential' }],
+      'compat/compat': 'error',
+      'es-x/no-regexp-lookbehind-assertions': 'error',
+      'es-x/no-regexp-d-flag': 'error',
+      'es-x/no-regexp-v-flag': 'error',
+      'es-x/no-regexp-duplicate-named-capturing-groups': 'error',
+      'es-x/no-regexp-modifiers': 'error',
+      'es-x/no-regexp-unicode-property-escapes-2021': 'error',
+      'es-x/no-regexp-unicode-property-escapes-2022': 'error',
+      'es-x/no-regexp-unicode-property-escapes-2023': 'error',
+      'comments/require-description': 'error',
+      '@typescript-eslint/switch-exhaustiveness-check': ['error', { considerDefaultExhaustiveForUnions: false, requireDefaultForNonUnion: true }],
       // Each entry point bundles its own copy of CopyFailure: a failure from another entry point is
       // not an instance of this one. isCopyFailure() checks the shared brand instead.
       'no-restricted-syntax': [

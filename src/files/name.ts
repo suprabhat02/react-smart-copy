@@ -37,9 +37,9 @@ export const ACTIVE_EXTENSIONS: ReadonlySet<string> = /* @__PURE__ */ new Set(['
  */
 const HIDDEN_SOURCE = String.raw`[\u0000-\u001f\u007f-\u009f\u00AD\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180F\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0\uFFF0-\uFFFB]|[\u{e0000}-\u{e0fff}]`;
 // Variation selectors and other combining characters are matched one by one, on purpose.
-// eslint-disable-next-line no-misleading-character-class
+// eslint-disable-next-line no-misleading-character-class -- variation selectors are matched individually.
 const HIDDEN = /* @__PURE__ */ new RegExp(HIDDEN_SOURCE, 'u');
-// eslint-disable-next-line no-misleading-character-class
+// eslint-disable-next-line no-misleading-character-class -- remove each matching variation selector.
 const HIDDEN_ALL = /* @__PURE__ */ new RegExp(HIDDEN_SOURCE, 'gu');
 
 /** Whether `name` holds characters that hide or reorder what it shows. */

@@ -228,6 +228,7 @@ function shareError(cause: unknown): CopyError {
     case 'DataError':
     case 'TypeError':
       return createCopyError('unsupported-format', 'The share sheet rejected this content.', cause);
+    case undefined:
     default:
       return toCopyError(cause);
   }

@@ -134,6 +134,7 @@ export function toCopyError(cause: unknown, operation: ClipboardOperation = 'wri
       return createCopyError('aborted', `The clipboard ${verb} was aborted.`, cause);
     case 'TimeoutError':
       return createCopyError('timeout', `The clipboard ${verb} timed out.`, cause);
+    case undefined:
     default:
       return createCopyError('unknown', message || `The clipboard ${verb} failed for an unknown reason.`, cause);
   }

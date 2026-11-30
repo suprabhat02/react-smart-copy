@@ -65,6 +65,11 @@ export function useDragCopy<T extends HTMLElement = HTMLElement>(
   const [state, setState] = useState<DragCopyState>({ status: 'idle', outcome: null });
 
   const enabled = options.enabled !== false;
+  const [wasEnabled, setWasEnabled] = useState(enabled);
+  if (enabled !== wasEnabled) {
+    setWasEnabled(enabled);
+    if (!enabled) setState({ status: 'idle', outcome: null });
+  }
 
   // Stable handler for the React onDragStart prop path.
   const onDragStart = useCallback((event: DragStartEventLike): void => {
@@ -125,11 +130,6 @@ export function useDragCopy<T extends HTMLElement = HTMLElement>(
       node.removeAttribute('draggable');
     };
   }, [node, enabled]);
-
-  // Reset to idle when disabled so status accurately reflects the element's state.
-  useEffect(() => {
-    if (!enabled) setState({ status: 'idle', outcome: null });
-  }, [enabled]);
 
   return {
     ref: setNode,

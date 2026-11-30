@@ -56,8 +56,8 @@ describe('clipPayload', () => {
   });
 
   it('serialises Dates (toJSON) and drops undefined properties, like JSON', () => {
-    const payload = clipPayload(define(), { at: new Date(0), gone: undefined, list: [null] });
-    expect(itemsOf(payload)['application/vnd.acme.rows+json']?.data).toBe(envelopeOf('acme.rows', 1, { at: '1970-01-01T00:00:00.000Z', list: [null] }));
+    const payload = clipPayload(define(), { at: new Date(0), gone: undefined, list: [false, null] });
+    expect(itemsOf(payload)['application/vnd.acme.rows+json']?.data).toBe(envelopeOf('acme.rows', 1, { at: '1970-01-01T00:00:00.000Z', list: [false, null] }));
   });
 
   it('can leave the data out of the HTML', () => {
