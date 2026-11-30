@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import {
   watchClipboardPermission,
   type ClipboardPermissionName,
@@ -13,6 +13,19 @@ export interface UseClipboardPermissionResult {
   readonly state: ClipboardPermissionState | 'checking';
 }
 
+const checking = (): 'checking' => 'checking';
+
+function permissionStore(name: ClipboardPermissionName) {
+  let value: UseClipboardPermissionResult['state'] = 'checking';
+  return {
+    snapshot: () => value,
+    subscribe: (notify: () => void) => watchClipboardPermission(name, next => {
+      value = next;
+      notify();
+    }),
+  };
+}
+
 /**
  * Follows a clipboard permission, so a paste button can say what to do instead of failing:
  *
@@ -25,10 +38,6 @@ export interface UseClipboardPermissionResult {
  * what `'unsupported'` means. SSR-safe.
  */
 export function useClipboardPermission(name: ClipboardPermissionName = 'read'): UseClipboardPermissionResult {
-  const [state, setState] = useState<ClipboardPermissionState | 'checking'>('checking');
-  useEffect(() => {
-    setState('checking');
-    return watchClipboardPermission(name, setState);
-  }, [name]);
-  return { state };
+  const store = useMemo(() => permissionStore(name), [name]);
+  return { state: useSyncExternalStore(store.subscribe, store.snapshot, checking) };
 }

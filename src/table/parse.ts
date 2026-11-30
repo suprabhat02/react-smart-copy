@@ -288,23 +288,26 @@ function cellText(cell: Element): string {
     if (!NEEDS_SLOW_PATH.test(data)) {
       return data
         .replace(/[ \t\n\r\f]+/g, ' ')
-        .replace(/^ +| +$/g, '')
+        .replace(/^ | $/g, '')
         .replace(/\u00A0/g, ' ');
     }
   }
   const parts: string[] = [];
   collectText(cell, parts);
-  return parts
+  const text = parts
     .join('')
     // Spaces from neighbouring elements collapse into one, as a browser renders them.
     .replace(/ {2,}/g, ' ')
-    .replace(/ *\uE001[\uE001 ]*/g, SOFT_BREAK)
+    .replace(/ ?\uE001[\uE001 ]*/g, SOFT_BREAK)
     .replace(/^\uE001|\uE001$/g, '')
     .replace(/[\uE000\uE001]/g, '\n')
     .split('\n')
-    .map((line) => line.replace(/^ +| +$/g, '').replace(/\u00A0/g, ' '))
+    .map((line) => line.replace(/^ | $/g, '').replace(/\u00A0/g, ' '))
     .join('\n')
-    .replace(/^\n+|\n+$/g, '');
+    .replace(/^\n+/, '');
+  let end = text.length;
+  while (text[end - 1] === '\n') end--;
+  return text.slice(0, end);
 }
 
 function span(cell: Element, name: 'colspan' | 'rowspan', max: number): number {

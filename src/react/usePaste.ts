@@ -101,6 +101,7 @@ export function usePaste<T extends Element = HTMLElement>(options: UsePasteOptio
     optionsRef.current = options;
   });
 
+  // eslint-disable-next-line react-hooks/refs -- construction stores the getter; only paste operations read committed options.
   const [machine] = useState(() => createPasteMachine(() => optionsRef.current));
   useEffect(() => machine.connect(), [machine]);
 

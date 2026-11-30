@@ -55,6 +55,7 @@ export function useOtpField(options: UseOtpFieldOptions = {}): UseOtpFieldResult
 
   const field: OtpField = useMemo(
     () =>
+      // eslint-disable-next-line react-hooks/refs -- creation stores callbacks; attach and input events read committed options.
       createOtpField({
         length,
         alphabet,

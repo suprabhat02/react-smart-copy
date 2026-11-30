@@ -117,7 +117,6 @@ function resolveLimit(value: number | undefined, fallback: number, name: string)
 }
 
 function defaultText(value: unknown, where: string): { text: string; kind: CellKind } {
-  if (value === null || value === undefined) return { text: '', kind: 'text' };
   switch (typeof value) {
     case 'string':
       return { text: value, kind: 'text' };
@@ -125,16 +124,22 @@ function defaultText(value: unknown, where: string): { text: string; kind: CellK
     case 'bigint':
     case 'boolean':
       return { text: String(value), kind: 'value' };
-    default:
+    case 'object':
       if (isDate(value)) {
         const time = value.getTime();
         return { text: Number.isNaN(time) ? '' : value.toISOString(), kind: 'value' };
       }
-      throw invalid(
-        `${where} is ${typeName(value)}, which has no text form. ` +
-          'Pass a string, number, bigint, boolean, Date, null or undefined, or convert it with `formatCell`.',
-      );
+      break;
+    case 'function':
+    case 'symbol':
+    case 'undefined':
+      break;
   }
+  if (value == null) return { text: '', kind: 'text' };
+  throw invalid(
+    `${where} is ${typeName(value)}, which has no text form. ` +
+      'Pass a string, number, bigint, boolean, Date, null or undefined, or convert it with `formatCell`.',
+  );
 }
 
 function prepare(data: TableData, options: TableFormatOptions): PreparedTable {

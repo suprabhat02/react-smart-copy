@@ -40,7 +40,9 @@ function strictReplacer(key: string, value: unknown): unknown {
         throw new TypeError(`${describeKey(key)} is a ${value.constructor.name}, which JSON turns into {}: encode it as an array or object.`);
       }
       return value;
-    default:
+    case 'boolean':
+    case 'string':
+    case 'undefined':
       return value;
   }
 }

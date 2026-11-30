@@ -48,6 +48,7 @@ export function useCopy(options: UseCopyOptions = {}): UseCopyResult {
     optionsRef.current = effective;
   });
 
+  // eslint-disable-next-line react-hooks/refs -- the machine stores this getter; it reads committed options only when operated.
   const [machine] = useState(() => createCopyMachine(() => optionsRef.current));
   useEffect(() => machine.connect(), [machine]);
 

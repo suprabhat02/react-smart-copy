@@ -126,7 +126,8 @@ const Root: ForwardRefExoticComponent<CopyFieldRootProps & RefAttributes<HTMLDiv
 ) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   // This field's own window's clipboard, so a field in a pop-out window works. Yours wins if given.
-  const ownAdapter = useMemo(() => createBrowserClipboardAdapter({ getEnvironment: () => windowOf(rootRef.current) }), []);
+  // eslint-disable-next-line react-hooks/refs -- the adapter reads the element's window at copy time, never at construction.
+  const ownAdapter = useMemo(() => createBrowserClipboardAdapter({ getEnvironment: () => windowOf(rootRef.current) }), [rootRef]);
   const copyState = useCopy(copyOptions?.adapter ? copyOptions : { ...copyOptions, adapter: ownAdapter });
   const displayStatus = useDisplayStatus(copyState.status, {
     ...(pendingDelayMs === undefined ? {} : { pendingDelayMs }),
