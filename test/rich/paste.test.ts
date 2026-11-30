@@ -407,6 +407,20 @@ describe('pasteAsRich', () => {
     }
   });
 
+  it('does not send insertHTML to a different focused editor', () => {
+    const host = editable();
+    host.remove();
+    const execCommand = vi.fn();
+    Object.assign(document, { execCommand });
+    try {
+      expect(pasteAsRich(paste(host, { 'text/html': '<i>detached</i>' }))).toBe(true);
+      expect(host.querySelector('em')?.textContent).toBe('detached');
+      expect(execCommand).not.toHaveBeenCalled();
+    } finally {
+      Reflect.deleteProperty(document, 'execCommand');
+    }
+  });
+
   it('inserts at the end when the selection is elsewhere, and fires a plain input event without InputEvent', () => {
     const host = editable();
     const outside = document.createElement('p');
