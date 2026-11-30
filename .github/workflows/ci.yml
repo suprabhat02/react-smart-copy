@@ -14,16 +14,30 @@ permissions:
   contents: read
 
 jobs:
+  workflows:
+    name: Workflow security
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: v1.33.1
+          persona: pedantic
+          advanced-security: false
+          annotations: true
   compatibility:
     name: ES2020, clipboard timing and API surface
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
           cache: npm
@@ -41,11 +55,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The PR's own commits, not GitHub's test merge of it.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - run: scripts/check-authorship.sh HEAD
 
   verify:
@@ -53,12 +68,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run verify
 
   # The StackBlitz starter linked from the docs, built and type-checked against this commit's
@@ -68,20 +85,21 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: |
             package-lock.json
             examples/starter/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run build && npm pack --pack-destination examples/starter
       - working-directory: examples/starter
-        run: npm ci && npm install --no-save ./react-smart-copy-*.tgz && npm run build
+        # Test the local artifact from this checkout, not a registry dependency.
+        run: npm ci --ignore-scripts && npm install --offline --ignore-scripts --no-save ./react-smart-copy-*.tgz && npm run build # zizmor: ignore[adhoc-packages] -- The subject under test is this job's own tarball.
 
   # The shadcn registry (registry/), as a developer meets it: a fresh shadcn project of each base
   # (Radix, Base UI, React Aria) installs the items with the shadcn CLI from a locally served
@@ -96,17 +114,19 @@ jobs:
       matrix:
         base: [radix, base, aria]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: |
             package-lock.json
             docs/package-lock.json
-      - run: npm ci
+            registry/test/cli/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts --prefix registry/test/cli
       - run: npm run docs:install
       - run: npm run build && npm pack --pack-destination registry/test
       - name: Build and serve the registry
@@ -116,16 +136,17 @@ jobs:
       - name: Create a shadcn project (${{ matrix.base }}) and add the items
         working-directory: ${{ runner.temp }}
         run: |
-          # The CLI developers run, pinned. Not a dependency of the repository: the docs build writes
-          # the registry itself (docs/scripts/build-registry.mjs), and this is what checks it.
-          SHADCN="npx --yes shadcn@4.23.0"
-          $SHADCN init -t vite -b "$BASE" -p nova -n app -y --no-monorepo < /dev/null
+          shadcn="$GITHUB_WORKSPACE/registry/test/cli/node_modules/.bin/shadcn"
+          "$shadcn" init -t vite -b "$BASE" -p nova -n app -y --no-monorepo < /dev/null
           cd app
-          $SHADCN add http://localhost:4400/r/copy-button.json http://localhost:4400/r/copy-field.json http://localhost:4400/r/copy-page-button.json -y < /dev/null
-          npm install --no-save "$GITHUB_WORKSPACE"/registry/test/react-smart-copy-*.tgz
+          "$shadcn" add http://localhost:4400/r/copy-button.json http://localhost:4400/r/copy-field.json http://localhost:4400/r/copy-page-button.json -y < /dev/null
           cp "$GITHUB_WORKSPACE/registry/test/App.tsx" src/App.tsx
         env:
           BASE: ${{ matrix.base }}
+          NPM_CONFIG_IGNORE_SCRIPTS: "true"
+      - name: Install this checkout's package
+        working-directory: ${{ runner.temp }}/app
+        run: npm install --offline --ignore-scripts --no-save "$GITHUB_WORKSPACE"/registry/test/react-smart-copy-*.tgz # zizmor: ignore[adhoc-packages] -- The subject under test is this job's own tarball.
       - name: Type-check, lint and build the project
         working-directory: ${{ runner.temp }}/app
         run: npm run typecheck && npm run lint && npm run build
@@ -133,13 +154,13 @@ jobs:
         run: |
           for attempt in 1 2 3; do
             bash scripts/free-apt.sh
-            timeout --kill-after=30 300 npx playwright install --with-deps chromium && exit 0
+            timeout --kill-after=30 300 npx --no-install playwright install --with-deps chromium && exit 0
             echo "::warning::Installing chromium failed or stalled (attempt $attempt of 3)."
           done
           exit 1
       - name: Run the components in Chromium
         run: |
-          (cd "$RUNNER_TEMP/app" && nohup npx vite preview --port 4173 --strictPort > /dev/null 2>&1 &)
+          (cd "$RUNNER_TEMP/app" && nohup node_modules/.bin/vite preview --port 4173 --strictPort > /dev/null 2>&1 &)
           for _ in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
           APP_URL=http://localhost:4173/ BROWSERS=chromium node registry/test/check.mjs
 
@@ -150,15 +171,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
           cache: npm
       - run: node scripts/check-npm-version.js 11.5.1
-      - run: npm ci
+      - run: node --test scripts/plan-publication.test.mjs
+      - run: npm ci --ignore-scripts
       - run: npm run verify
 
   # React 19 is in the lockfile; React 18 comes from compat/react18 and its own lockfile.
@@ -174,21 +196,21 @@ jobs:
     env:
       REACT_VERSION: ${{ matrix.react }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: |
             package-lock.json
             compat/react18/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - if: matrix.react == 18
         run: npm ci --prefix compat/react18 --ignore-scripts
       - if: matrix.react == 18
-        run: npx tsc -p tsconfig.react18.json
+        run: npx --no-install tsc -p tsconfig.react18.json
       - if: matrix.react == 19
         run: npm run typecheck
       # test/react-version.test.ts fails unless the suite really runs on REACT_VERSION.
@@ -200,6 +222,8 @@ jobs:
     name: Types on TypeScript ${{ matrix.typescript }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    env:
+      COMPAT: ${{ matrix.compat }}
     strategy:
       fail-fast: false
       matrix:
@@ -209,26 +233,26 @@ jobs:
           - typescript: '7'
             compat: typescript7
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: |
             package-lock.json
             compat/${{ matrix.compat }}/package-lock.json
-      - run: npm ci
-      - run: npm ci --prefix compat/${{ matrix.compat }} --ignore-scripts
+      - run: npm ci --ignore-scripts
+      - run: npm ci --prefix "compat/$COMPAT" --ignore-scripts
       # Build with the project's TypeScript (the declaration bundler uses its API), then check.
       - run: npm run build
-      - run: compat/${{ matrix.compat }}/node_modules/.bin/tsc --version
+      - run: '"compat/$COMPAT/node_modules/.bin/tsc" --version'
       # The project itself on the newest major; consumers of the published declarations on both.
       - if: matrix.compat == 'typescript7'
         run: compat/typescript7/node_modules/.bin/tsc --noEmit
-      - run: compat/${{ matrix.compat }}/node_modules/.bin/tsc -p consumer/tsconfig.bundler.json
-      - run: compat/${{ matrix.compat }}/node_modules/.bin/tsc -p consumer/tsconfig.nodenext.json
+      - run: '"compat/$COMPAT/node_modules/.bin/tsc" -p consumer/tsconfig.bundler.json'
+      - run: '"compat/$COMPAT/node_modules/.bin/tsc" -p consumer/tsconfig.nodenext.json'
 
   # The packed package on every Node.js it supports (engines: >=18): each entry point through
   # import and require, its pure functions, and typed errors where a DOM is needed.
@@ -241,17 +265,17 @@ jobs:
       matrix:
         node: [18, 20, 22, 24]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # The build tools need a current Node.js; the package is then run on the one under test.
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run build
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: ${{ matrix.node }}
       - run: node --version
@@ -265,12 +289,14 @@ jobs:
     timeout-minutes: 15
     continue-on-error: true
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run verify
 
   # The library in real browser engines (Chromium, Firefox, WebKit), through the built docs: every
@@ -284,15 +310,17 @@ jobs:
       matrix:
         browser: [chromium, firefox, webkit]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: |
             package-lock.json
             docs/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run docs:install
       - run: npm run docs:build
       # The browser download or its system packages can stall on the runner's mirrors: each try
@@ -302,19 +330,21 @@ jobs:
           for attempt in 1 2 3; do
             # Ubuntu's unattended upgrades (and a try cut off mid-install) hold dpkg's lock.
             bash scripts/free-apt.sh
-            timeout --kill-after=30 300 npx playwright install --with-deps "$BROWSER" && exit 0
+            timeout --kill-after=30 300 npx --no-install playwright install --with-deps "$BROWSER" && exit 0
             echo "::warning::Installing $BROWSER failed or stalled (attempt $attempt of 3)."
           done
           exit 1
         env:
           BROWSER: ${{ matrix.browser }}
-      - run: npx playwright test --project=${{ matrix.browser }}
+      - run: npx --no-install playwright test --project="$BROWSER"
+        env:
+          BROWSER: ${{ matrix.browser }}
       # Nothing may pass by not running: every test ran, none was skipped or flaky.
       - name: Check that every test ran
         run: node e2e/check-report.js test-results/e2e.json 198
       # Large real-world inputs, timed in this engine. Each has a ceiling far above its usual time,
       # so only a real regression (an accidental quadratic loop) fails; the times go to the summary.
       - name: Benchmarks
-        run: npx playwright test -c playwright.bench.config.ts && node scripts/bench-report.mjs
+        run: npx --no-install playwright test -c playwright.bench.config.ts && node scripts/bench-report.mjs
         env:
           BENCH_BROWSERS: ${{ matrix.browser }}

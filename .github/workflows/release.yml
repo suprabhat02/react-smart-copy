@@ -4,82 +4,106 @@ on:
   push:
     branches: [main]
 
-concurrency: release-${{ github.ref }}
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
-# No workflow-level permissions: every job declares only what it needs.
 permissions: {}
 
 jobs:
-  release:
+  version:
+    name: Version PR or release candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # Changesets updates its version branch.
+      pull-requests: write # Open or update the version PR.
+    outputs:
+      candidate: ${{ steps.candidate.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Create or update the version PR
+        id: changesets
+        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          github-token: ${{ secrets.RELEASE_PR_TOKEN || github.token }}
+          version-script: node_modules/.bin/changeset version
+          commit-message: "chore: release"
+          pr-title: "chore: release"
+      - name: Select a version bump with no pending changesets
+        if: steps.changesets.outputs.has-changesets == 'false'
+        id: candidate
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          previous=$(git show "$BEFORE:package.json" | jq -er .version)
+          current=$(jq -er .version package.json)
+          if [[ "$current" != "$previous" ]]; then
+            [[ "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+            echo "version=$current" >> "$GITHUB_OUTPUT"
+          fi
+
+  publish:
+    name: Publish version
+    needs: version
+    if: needs.version.outputs.candidate != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # The changeset action opens a PR (pull-requests: write) OR publishes to
-    # npm (contents: write + id-token: write). Both paths run in this single
-    # job, so all three are required here — but only here, not at workflow level.
     permissions:
-      contents: write      # push version commits and tags
-      pull-requests: write # open the "chore: release" PR
-      id-token: write      # npm OIDC trusted publishing + provenance
-    outputs:
-      version: ${{ steps.published.outputs.version }}
+      contents: write # Create this commit's tag and GitHub release.
+      id-token: write # npm trusted publishing and provenance.
+    env:
+      VERSION: ${{ needs.version.outputs.candidate }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Node 24 bundles npm 11, which trusted publishing needs: nothing is
-          # installed globally from the network at release time.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
           node-version: 24
           cache: npm
           registry-url: https://registry.npmjs.org
       - run: node scripts/check-npm-version.js 11.5.1
-      - run: npm ci
-      # With pending changesets: opens/updates a "chore: release" PR.
-      # With none (e.g. after merging that PR): publishes any version not yet on npm.
-      - name: Release PR or publish
-        id: changesets
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
-        with:
-          # The release PR is opened with this token. GitHub holds PRs opened by
-          # its built-in token for manual "Approve and run", so CI never ran on
-          # them and expired as a failure. A fine-grained token (this repo only:
-          # Contents + Pull requests read/write) makes CI run like any other PR.
-          # Falls back to the built-in token until the secret exists.
-          github-token: ${{ secrets.RELEASE_PR_TOKEN || github.token }}
-          version-script: npx changeset version
-          publish-script: npm run release
-          commit-message: "chore: release"
-          pr-title: "chore: release"
-        env:
-          # No GITHUB_TOKEN here: changesets/action rejects an env token that
-          # differs from the `github-token` input above.
-          # No NODE_AUTH_TOKEN either: npm authenticates through OIDC trusted
-          # publishing (id-token: write above), configured on npmjs.com for this
-          # repository and release.yml. There is no npm token to store or rotate.
-          # Provenance is generated via OIDC (id-token: write above).
-          # Controlled here rather than in publishConfig so local publishes
-          # still work without an OIDC token.
-          NPM_CONFIG_PROVENANCE: "true"
-      # The version just published is the one in package.json: changesets/action leaves
-      # publishedPackages empty for a single-package repository ("New tag: v1.2.3" names no package).
-      - name: Published version
-        id: published
-        if: steps.changesets.outputs.published == 'true'
+      - name: Check registry, tag and release notes before publishing
+        id: plan
         run: |
-          version=$(node -p "JSON.parse(require('fs').readFileSync('package.json', 'utf8')).version")
-          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "package.json has no usable version: $version" >&2
-            exit 1
+          if git show-ref --verify --quiet "refs/tags/v$VERSION"; then
+            test "$(git rev-parse "refs/tags/v$VERSION^{commit}")" = "$GITHUB_SHA"
           fi
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          node scripts/plan-publication.mjs
+      - if: steps.plan.outputs.publish == 'true'
+        run: npm ci --ignore-scripts && npm run verify
+      - name: Publish the verified package
+        if: steps.plan.outputs.publish == 'true'
+        run: npm publish --access public
+        env:
+          NPM_CONFIG_PROVENANCE: "true"
+      - name: Create the matching GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git show-ref --verify --quiet "refs/tags/v$VERSION"; then
+            tags=$(gh api --paginate 'repos/{owner}/{repo}/releases' --jq '.[].tag_name')
+            if grep -Fxq "v$VERSION" <<< "$tags"; then exit 0; fi
+          fi
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --notes-file "$RUNNER_TEMP/release-notes.md"
 
-  # The npm tarball and its Sigstore attestation, attached to the GitHub release.
   assets:
-    needs: release
-    if: needs.release.outputs.version != ''
+    needs: [version, publish]
     permissions:
-      contents: write
-      id-token: write
-      attestations: write
-    uses: ./.github/workflows/release-assets.yml
+      contents: write # Attach signed release assets.
+      id-token: write # Sign the tarball.
+      attestations: write # Store its provenance.
+    uses: $/.github/workflows/release-assets.yml
     with:
-      version: ${{ needs.release.outputs.version }}
+      version: ${{ needs.version.outputs.candidate }}

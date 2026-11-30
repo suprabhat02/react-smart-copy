@@ -53,4 +53,14 @@ Every version is published from GitHub Actions with
 [npm provenance](https://docs.npmjs.com/generating-provenance-statements), so you can
 verify that a tarball was built from this repository: `npm audit signatures`. The
 package has no runtime dependencies. CodeQL and the OpenSSF Scorecard run on every
-change.
+change. The release workflow verifies a version bump before publishing it, then
+attaches the registry tarball and its Sigstore bundle to the GitHub release.
+Rerunning that workflow does not republish a version already on npm.
+
+The daily dependency audit writes outdated versions and signature results to
+the Actions job summary. Vulnerabilities and failed verification fail the run;
+available updates alone do not. It does not open issues or pull requests.
+
+CI disables dependency install scripts. For local installs with npm's
+`allowScripts` support, only the docs project's locked esbuild version is
+approved. Review that entry alongside any esbuild upgrade.
