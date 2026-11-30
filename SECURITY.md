@@ -60,3 +60,7 @@ Rerunning that workflow does not republish a version already on npm.
 The daily dependency audit writes outdated versions and signature results to
 the Actions job summary. Vulnerabilities and failed verification fail the run;
 available updates alone do not. It does not open issues or pull requests.
+
+CI disables dependency install scripts. For local installs with npm's
+`allowScripts` support, only the docs project's locked esbuild version is
+approved. Review that entry alongside any esbuild upgrade.

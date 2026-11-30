@@ -1,6 +1,10 @@
 {
   "name": "react-smart-copy-docs",
   "private": true,
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "fsevents": false
+  },
   "type": "module",
   "description": "The documentation site: Astro with Starlight, built against the library in ../dist. Installed with npm ci from its own lockfile. overrides: postcss-selector-parser 7.1.6 fixes GHSA-rj75-hqrm-r3gf, which the Starlight chain (expressive-code, postcss-nested 6) pins below.",
   "scripts": {
